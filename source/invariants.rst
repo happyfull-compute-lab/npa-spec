@@ -2,7 +2,7 @@ Invariants
 ==========
 
 I1–I2  upward only ``ascend``; parent resume = after ``descend``
-I3/I18 entry is not return point; single ``descend(dcb)`` form
+I3/I18 entry is not in DCB and not a return point; single ``descend(dcb)`` form
 I4     Spec free of saved_*/ABI fields
 I11–I12  ptb=0 tightens only; pure INHERIT not wider than parent
 I13–I14  edel=0 always ascends; overreach always fails

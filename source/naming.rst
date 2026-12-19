@@ -1,15 +1,34 @@
 Naming
 ======
 
-=======  ======  ==========  =========================================
-Concept  Notation  Chinese   English
-=======  ======  ==========  =========================================
-Absolute identity  ``id``   域 ID      domain id
-Current            ``self``  当前域     self
-Tree links         ``parent`` / ``child``   父域 / 子域
-Relative depth     ``δ``     相对层差   relative depth
-Root               ``root``  根域       root domain
-=======  ======  ==========  =========================================
+.. list-table::
+   :header-rows: 1
+   :widths: 22 18 12 30
+
+   * - Concept
+     - Notation
+     - Chinese
+     - English
+   * - Absolute identity
+     - ``id``
+     - 域 ID
+     - domain id
+   * - Current
+     - ``self``
+     - 当前域
+     - self
+   * - Tree links
+     - ``parent`` / ``child``
+     - 父域 / 子域
+     - parent / child
+   * - Relative depth
+     - ``δ``
+     - 相对层差
+     - relative depth
+   * - Root
+     - ``root``
+     - 根域
+     - root domain
 
 **Forbidden:** Domain 0/1/−1; ordering by id; using δ for security identity.
 

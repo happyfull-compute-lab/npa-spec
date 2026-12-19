@@ -26,6 +26,8 @@ Status
 ------
 
 * Theory frozen for implementation probes (see ``npa`` research repo).
+* QEMU probe feedback applied: DCB Spec layout without ``entry``;
+  first PC is an ISA-PCS argument; ``descend`` is not a deprivileged call.
 * Corrections discovered in pysim/QEMU/gem5 follow: discuss → revise → record.
 
 HTML drafts

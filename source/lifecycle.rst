@@ -10,7 +10,7 @@ Domain lifecycle
 ======  ==================  ==========================
 State   descend             transition
 ======  ==================  ==========================
-FREE    first (entry)       create / reap
+FREE    first (entry arg)   create / reap
 LIVE    resume (Context)    first descend
 TERM    **reject**          ascend(EXIT)
 ======  ==================  ==========================
