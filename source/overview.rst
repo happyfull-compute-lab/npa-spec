@@ -5,7 +5,8 @@ NPA (Nested Privilege Architecture) models privilege as a **domain tree**:
 
 * Relative perspective uses **δ** (self = 0, child = +1, parent = −1).
 * Absolute identity uses **domain id** (security anchor, not privilege rank).
-* Control transfer is **call/return**: ``descend(dcb)`` / ``ascend(reason, x)``.
+* Control transfer: **child → parent** ``ascend(reason, x)`` (CALL);
+  parent → child is ``descend(dcb)`` (enter / resume Context).
 
 Principles
 ----------

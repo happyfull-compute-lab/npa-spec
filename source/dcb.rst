@@ -1,6 +1,8 @@
 DCB and Context
 ===============
 
+The **DCB is the control word of one domain**, created by its **parent**.
+
 Spec Field (10 words / 40 bytes)::
 
    0x00 sz     parent   size in words
@@ -16,8 +18,19 @@ Spec Field (10 words / 40 bytes)::
 
 Impdef from 0x28 (e.g. ``isa``).
 
-**No ``entry`` field.** First PC is a software argument to the first
-``descend`` (ISA calling convention), not Spec memory.
+**No ``entry`` field.** First PC is the parent-built Context
+(software argument / ISA PCS), not Spec memory.
+
+Access
+------
+
+* **Parent** creates the DCB and sets parent/system fields.
+* **Child** may change **its own** fields (``exc``, ``ptb``, …) only
+  through **dedicated DCB instructions** (``dcb.get`` / ``dcb.set`` or
+  equivalent). Ordinary loads/stores are **not** required to police
+  DCB field ownership.
+* Parent/system fields are not writable by the child.
 
 Context (GPR/PC/SP/flags) is **outside** DCB, ISA-defined.
-No ``saved_*`` / ``irq_saved_*`` in Spec.
+No ``saved_*`` / ``irq_saved_*`` in Spec. Return values and ``reason``/
+``x`` live in the ISA calling convention (ABI), not in the DCB.
