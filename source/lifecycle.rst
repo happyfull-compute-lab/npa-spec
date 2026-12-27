@@ -7,14 +7,22 @@ Domain lifecycle
       ^                                              |
       +------------- parent reap / reinit -----------+
 
-======  =================================  ==========================
-State   descend                             transition
-======  =================================  ==========================
-FREE    first: ``pc ← entry`` (ISA)        create / reap
-LIVE    later: ISA ``pc``/GPRs as software  first descend
-        and ISA trap frames dictate
-TERM    **reject**                          ascend(EXIT)
-======  =================================  ==========================
+.. list-table::
+   :header-rows: 1
+   :widths: 12 45 35
+
+   * - State
+     - descend
+     - transition
+   * - FREE
+     - first: ``pc ← entry`` (ISA)
+     - create / reap
+   * - LIVE
+     - later: ISA ``pc``/GPRs as software and ISA trap frames dictate
+     - first descend
+   * - TERM
+     - **reject**
+     - ascend(EXIT)
 
 ``descend`` always sets ``current_dcb`` and ``parent_dcb``; it does
 not imply a Spec Context blob. Software/ISA own register save.
