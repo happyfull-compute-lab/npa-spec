@@ -1,11 +1,14 @@
 Invariants
 ==========
 
-* **I1–I2** Upward only ``ascend`` (CALL); child resume is ``descend``
-  Context restore — not a parent call-site hardware return.
-* **I3/I18** entry is not in DCB and not a return point; single
-  ``descend(dcb)`` form.
-* **I4** Spec free of saved_*/ABI fields (Context and ABI are ISA).
+* **I1–I2** Upward only ``ascend`` (CALL); child re-entry is
+  ``descend``. No parent call-site hardware return.
+* **I3/I18** ``entry`` is not in DCB and not a return point; single
+  ``descend(dcb, entry)`` form (``entry`` = ISA/PCS).
+* **I4** Spec free of saved_*/long Context/ABI fields. **Only NPA
+  register: ``current_dcb``.** ``pc``/``sp``/``lr``/GPRs are ISA.
+* **I5** ``parent_dcb`` is hardware-filled on ``descend``; never a
+  child-visible field (no ordinary access, not in ``dcb.*``).
 * **I11–I12** ptb=0 tightens only; pure INHERIT not wider than parent.
 * **I13–I14** edel=0 always ascends; overreach always fails.
 * **I15** naming vocabulary (id / parent-child / δ).

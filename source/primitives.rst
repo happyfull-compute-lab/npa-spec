@@ -1,41 +1,45 @@
 Primitives
 ==========
 
-Only two domain-transfer primitives:
+Only two domain-transfer primitives. NPA state they touch is **only**
+``current_dcb`` and the DCB object (including hardware ``parent_dcb``).
 
-``descend(dcb)``
-    Enter the domain described by ``dcb`` and **restore the child
-    Context**.
+``descend(dcb, entry)``
+    Enter the domain described by ``dcb``.
 
-    * **First** (FREE): Context is **constructed by the parent**
-      (``PC ← entry``, initial GPRs per ABI). ``entry`` is a software
-      argument (ISA PCS), **not** a DCB field.
-    * **Resume** (LIVE): Context is the **saved** child Context
-      (typically after ``ascend`` or a handled FAULT/IRQ).
+    1. ``DCB.parent_dcb ← current_dcb`` (hardware).
+    2. ``current_dcb ← dcb``.
+    3. Install the domain view / vectors from the DCB
+       (``ipa``/``ptb``/``edel``/``exc``/``irq``).
+    4. First time: **``pc ← entry``** (ISA operand / ABI).
+       ``entry`` is **not** a DCB field. Software supplies it like any
+       call target (``lr``-style or a dedicated argument register).
+    5. Later enters: **``pc ←`` ISA resume point** (software restores
+       ``pc``/``sp``/GPRs; NPA does not keep a Context blob).
 
-    Privilege and address view follow the DCB (``ipa``/``ptb``).
-    ``descend`` does **not** imply a deprivileged call.
+    Privilege and address view follow the DCB. ``descend`` does **not**
+    imply a deprivileged call.
 
 ``ascend(reason, x)``
-    Save the child Context and transfer to the **parent** (CALL).
-    Sole upward primitive.
+    Transfer to the **parent** domain (CALL upward).
 
-reason ∈ {SERVICE, RESULT, EXCEPTION, EXIT}
+    1. ``p ← current_dcb.parent_dcb`` (hardware load of the DCB).
+    2. ``current_dcb ← p``.
+    3. ``pc ← p.exc`` (parent exception/service entry).
 
-* **CALL** (software): ``ascend`` is a **child → parent call**.
-  Return into the child is another ``descend`` (resume). The child
-  resumes at the instruction **after ``ascend``** (Context).
-* **FAULT / IRQ**: see *Events*. Same Context machinery; landing
-  points are ``exc`` / ``irq``, not the child call site.
+    ``reason`` ∈ {SERVICE, RESULT, EXCEPTION, EXIT}; payload in ``x``.
+    ISA/ABI only. Software saves the child’s ``pc``/``sp``/GPRs if it
+    needs the child later (another ``descend``).
 
-Service numbers and arguments go in ``x``. **Spec does not pin
-registers** (ISA / ABI). Return status of ``descend`` is also ABI.
+Software may ``ascend`` again from the parent’s ``exc`` if the fault
+is not handled — hardware walks ``parent_dcb`` again.
 
-Not defined: escalate, RETURN, exit-as-third-primitive, ``descend_n``,
-manual ``MOV LR``, LR dual-use as entry, parent-side “call site” as a
-hardware return target, mandatory ``descend(dcb, entry)`` as the
-hot-path name.
+Not defined: escalate, RETURN as a third primitive, ``descend_n``,
+LR dual-use as ``entry``, a parent “call site” as a hardware return
+target, or a Spec-sized Context record.
 
-first/resume differs only in **Context provenance** (parent-built vs
-saved); the primitive is the same. Hardware lifecycle keeps that
-transparent to software.
+**ISA alignment**
+
+* ``pc`` / ``sp`` / ``lr`` / GPRs: ISA.
+* Domain switch: NPA (``current_dcb`` + DCB).
+* Call convention for ``entry``, ``reason``, ``x``: PCS.

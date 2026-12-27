@@ -1,9 +1,8 @@
 Events
 ======
 
-All NPA events are **Context management**: save an execution stream
-that does not observe the transfer, run a handler, then restore or
-migrate that stream.
+All NPA events are **domain transfer** (``current_dcb`` + DCB entry
+vectors). Saving ``pc``/``sp``/GPRs is **ISA** work, not a Spec Context.
 
 Three classes only:
 
@@ -14,26 +13,26 @@ Three classes only:
    * - Class
      - Examples
      - Entry
-     - Resume of interrupted
+     - Resume (ISA ``pc``)
    * - **CALL**
      - ``ascend`` (SERVICE / RESULT / EXIT)
-     - parent handler (``exc``)
-     - child after ``ascend``
+     - ``parent_dcb`` → ``exc``
+     - child after ``ascend`` (software/ABI)
    * - **FAULT**
      - page / fetch / access / permission
      - child ``exc`` if ``edel=1``; else parent ``exc``
-     - child ``epc``
+     - child faulting ``pc`` (ISA)
    * - **IRQ**
      - timer / device / IPI (async)
      - ``irq`` instance entry
-     - child ``epc``
+     - child interrupted ``pc`` (ISA)
 
-* **CALL** is intentional and sequential (child calls the parent).
-* **FAULT / IRQ** are passive (“unexpected”) for the interrupted stream.
-* ``edel=1 && exc≠0``: FAULT stays in the **child** ``exc``; else the
-  fault is equivalent to ``ascend(EXCEPTION)`` (parent ``exc``).
-* ``edel`` is parent-owned at create. Delegation ≠ privilege;
-  unauthorized access fails.
+* **CALL** is intentional (child → parent). Parent re-enters the child
+  with ``descend``; NPA does not auto-return to a parent call site.
+* **FAULT / IRQ** are passive for the interrupted stream.
+* ``edel=1 && exc≠0``: FAULT stays in the child ``exc``; else it is
+  ``ascend(EXCEPTION)`` (parent ``exc``).
+* ``edel`` is parent-owned at create. Delegation ≠ privilege.
 
-There is **no** hardware “parent call site” return target. Parent
-resume of the child is always another ``descend``.
+``parent_dcb`` in the DCB is **hardware-only** (filled on ``descend``,
+read on ``ascend``). Software and the child cannot observe it.

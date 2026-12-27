@@ -10,14 +10,14 @@ Domain lifecycle
 ======  =================================  ==========================
 State   descend                             transition
 ======  =================================  ==========================
-FREE    first: restore **parent-built**     create / reap
-        Context (``entry`` + ABI regs)
-LIVE    resume: restore **saved** Context  first descend
+FREE    first: ``pc ← entry`` (ISA)        create / reap
+LIVE    later: ISA ``pc``/GPRs as software  first descend
+        and ISA trap frames dictate
 TERM    **reject**                          ascend(EXIT)
 ======  =================================  ==========================
 
-``descend`` is always “enter child and restore Context”; first vs
-resume is only **where Context came from**.
+``descend`` always sets ``current_dcb`` and ``parent_dcb``; it does
+not imply a Spec Context blob. Software/ISA own register save.
 
 DCB placement vs ``task_info`` is an OS choice. Lifecycle is hardware-owned,
 not a task-state mirror. Hot path: select DCB object + ``descend(dcb)`` only.
