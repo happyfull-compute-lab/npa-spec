@@ -1,8 +1,10 @@
 Invariants
 ==========
 
-* **I1–I2** Upward only ``ascend`` (CALL); child re-entry is
-  ``descend``. No parent call-site hardware return.
+* **I1–I2** Upward only ``ascend`` (CALL); return is **``ret``**
+  (``return_pc`` + ``caller_dcb``), not ``mret``/``sret``.
+* **I6** ``current_dcb`` = executing domain (``exc`` owner); CALL
+  switches it to the parent handler owner.
 * **I3/I18** ``entry`` is not in DCB and not a return point; single
   ``descend(dcb, entry)`` form (``entry`` = ISA/PCS).
 * **I4** Spec free of saved_*/long Context/ABI fields. **Only NPA
