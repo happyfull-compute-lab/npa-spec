@@ -1,16 +1,15 @@
 Invariants
 ==========
 
-* **I1–I2** Upward only ``ascend`` (CALL); return is **``ret``**
-  (``return_pc`` + ``caller_dcb``), not ``mret``/``sret``.
-* **I6** ``current_dcb`` = executing domain (``exc`` owner); CALL
-  switches it to the parent handler owner.
-* **I3/I18** ``entry`` is not in DCB and not a return point; single
-  ``descend(dcb, entry)`` form (``entry`` = ISA/PCS).
-* **I4** Spec free of saved_*/long Context/ABI fields. **Only NPA
-  register: ``current_dcb``.** ``pc``/``sp``/``lr``/GPRs are ISA.
-* **I5** ``parent_dcb`` is hardware-filled on ``descend``; never a
-  child-visible field (no ordinary access, not in ``dcb.*``).
+* **I1–I2** Upward only ``ascend`` (CALL); return is ``enter(caller_dcb)``
+  using that domain **CONTEXT**. No ``mret``/``sret``.
+* **I3/I18** ``entry`` is not a DCB Spec Field; create writes **CONTEXT.pc**.
+  Single ``enter(dcb)`` form on the hot path.
+* **I4** Spec free of long Context files / ABI fields. NPA: **DCB + CONTEXT
+  (per domain) + ``current_dcb``**. GPR/``sp`` are ISA.
+* **I5** ``parent_dcb`` is hardware-filled; never child-visible.
+* **I6** ``current_dcb`` = executing domain; one domain runs at a time
+  per hart; peer domains are not concurrent on that hart.
 * **I11–I12** ptb=0 tightens only; pure INHERIT not wider than parent.
 * **I13–I14** edel=0 always ascends; overreach always fails.
 * **I15** naming vocabulary (id / parent-child / δ).

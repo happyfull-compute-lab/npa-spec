@@ -31,10 +31,10 @@ Status
 * Event model: CALL / FAULT / IRQ; CALL is child→parent ``ascend``;
   child re-entry is ``descend``. DCB = one domain control word,
   parent-created; child fields via dedicated DCB instructions.
-* Thin NPA: sole register **``current_dcb``** = executing domain.
-  ``ascend`` is a CALL into ``parent.exc`` (``current_dcb``←parent);
-  **``ret``** restores ``return_pc``+``caller_dcb``. **No ``mret``/
-  ``sret``.** ``pc``/``sp``/``lr``/GPRs stay ISA.
+* Domain object = **DCB + CONTEXT** (one pair per domain). **enter(dcb)**
+  is the single execution path (first ``entry`` lives in CONTEXT).
+  ``ascend`` is CALL into ``parent.exc``; **ret = enter(caller_dcb)**.
+  No ``mret``/``sret``. One domain runs at a time per hart.
 * Corrections discovered in pysim/QEMU/gem5 follow: discuss → revise → record.
 
 HTML drafts

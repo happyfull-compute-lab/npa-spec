@@ -1,52 +1,42 @@
 Primitives
 ==========
 
-Only two domain-transfer primitives. NPA state: **``current_dcb``**
-and the DCB object (including hardware ``parent_dcb``). ISA owns
-``pc``/``sp``/``lr``/GPRs.
+One execution-entry primitive plus one upward call:
 
-``current_dcb``
-    The domain that is **currently executing** (owner of the running
-    ``exc`` / code). Not the same as “interrupted ISA Context” — that
-    lives in the ISA trap frame / call frame.
-
-``descend(dcb, entry)``
-    Enter the domain described by ``dcb`` (install view/vectors).
+``enter(dcb)``
+    Install domain ``dcb`` and run it.
 
     1. ``DCB.parent_dcb ← current_dcb`` (hardware).
     2. ``current_dcb ← dcb``.
-    3. First: ``pc ← entry`` (ISA operand / ABI). Later: software may
-       pass ``entry=0`` (domain-only) and set ``pc`` itself, or pass
-       the resume ``pc`` as ``entry``.
+    3. Install view/vectors from the DCB (``ipa``/``ptb``/``edel``).
+    4. ``pc ← dcb.CONTEXT.pc``.
+
+    Software fills **CONTEXT.pc** (``entry``) at create. After a
+    fault/call, CONTEXT.pc holds **resume_pc**. There is **no** ``pc``
+    operand on the hot path; probe may pass ``entry`` as an override
+    that writes CONTEXT (optional).
 
 ``ascend(reason, x)``
-    **CALL** to the parent: run the parent’s ``exc`` as a function.
+    **CALL** to the parent domain (run its ``exc``).
 
-    1. Push CALL frame: ``return_pc`` (= after ``ascend``),
-       ``caller_dcb`` (= ``current_dcb``).
-    2. ``current_dcb ← parent_dcb`` (the ``exc`` owner).
-    3. ``pc ← parent_dcb.exc``.
+    1. Caller **CONTEXT.pc ←** resume (after ``ascend``).
+    2. ``parent.child ←`` caller (or equivalent return link).
+    3. ``current_dcb ← parent_dcb`` (``exc`` owner).
+    4. ``pc ← parent.exc``.
 
 reason ∈ {SERVICE, RESULT, EXCEPTION, EXIT}; payload in ``x`` (ABI).
 
-Return from the parent function (**``ret``**)
-    **No ``mret`` / ``sret`` in NPA.** Returning to the caller domain:
+**Return (``ret``)**
+    Same path as ``enter``: **``enter(caller_dcb)``**
+    with ``pc`` from that domain’s CONTEXT. **No ``mret``/``sret``.**
 
-    1. ``pc ← return_pc``
-    2. ``current_dcb ← caller_dcb``
+Fault / IRQ
+    Hardware writes **resume_pc** into the interrupted domain CONTEXT
+    (or CONTEXT of the caller when the handler is another domain), then
+    ``enter``/``pc`` to ``exc``/``irq``.
 
-    Probe form: ``descend(caller_dcb, return_pc)`` (same enter
-    primitive). Software sees a normal function return.
-
-``mret``/``sret`` and privilege-level returns are **not** NPA
-instructions. Names such as machine/supervisor/EL0–3 are not Spec
-concepts.
+**ISA**: GPR/``sp``/flags stay compiler-visible. NPA does not define a
+long register file; CONTEXT is the NPA snapshot.
 
 Not defined: escalate, RETURN as a third primitive, ``descend_n``,
-LR dual-use as ``entry``, long Spec Context records.
-
-**ISA alignment**
-
-* ``pc`` / ``sp`` / ``lr`` / GPRs: ISA / PCS.
-* Domain switch and call-return: NPA (``current_dcb`` + DCB).
-* ``entry``, ``reason``, ``x``, status: PCS.
+LR dual-use as ``entry``, mret/sret, machine/supervisor/EL names.

@@ -1,8 +1,8 @@
 Events
 ======
 
-All NPA events are domain control transfer (``current_dcb`` + DCB
-vectors). Saving ``pc``/``sp``/GPRs is **ISA** work.
+All NPA events are domain control transfer (current_dcb + DCB vectors).
+Saving GPR/sp is ISA work. CONTEXT holds resume_pc (and status).
 
 .. list-table::
    :header-rows: 1
@@ -11,26 +11,25 @@ vectors). Saving ``pc``/``sp``/GPRs is **ISA** work.
    * - Class
      - Examples
      - Entry
-     - ``ret`` / resume
+     - Return
    * - **CALL**
-     - ``ascend`` (SERVICE / RESULT / EXIT)
-     - ``parent_dcb.exc`` (parent executes; ``current_dcb``←parent)
-     - ``return_pc`` + ``current_dcb``←``caller_dcb``
+     - ascend (SERVICE / RESULT / EXIT)
+     - parent.exc (parent executes; current_dcb becomes parent)
+     - enter(caller_dcb); pc from caller CONTEXT
    * - **FAULT**
      - page / fetch / access / permission
-     - child ``exc`` if ``edel=1``; else parent ``exc``
-     - faulting ``pc`` (ISA); domain restored as above
+     - child exc if edel=1; else parent exc
+     - CONTEXT.resume_pc of the interrupted domain
    * - **IRQ**
      - timer / device / IPI (async)
-     - ``irq`` instance entry
-     - interrupted ``pc`` (ISA)
+     - irq instance entry
+     - CONTEXT.resume_pc of the interrupted domain
 
-* **CALL** is a function call into the parent; the parent returns with
-  **``ret``** (not ``mret``).
-* **FAULT / IRQ** are passive; their return restores the interrupted
-  ISA state and ``current_dcb`` the same way (call frame / trap frame).
-* ``edel=1 && exc≠0``: FAULT stays in the child ``exc``.
-* ``parent_dcb`` is hardware-only (filled on ``descend``).
+* **CALL** is a function call into the parent; return is enter(caller),
+  not mret/sret.
+* **FAULT / IRQ** write resume_pc into CONTEXT, then run exc/irq.
+* edel=1 and exc!=0: FAULT stays in the child exc.
+* parent_dcb is hardware-only (filled on enter).
 
-There is **no** ``mret``/``sret`` and no machine/supervisor/EL naming
-in NPA.
+One domain runs at a time on a hart; peer domains are switched by
+software. There is no mret/sret and no machine/supervisor/EL names.

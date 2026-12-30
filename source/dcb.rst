@@ -1,20 +1,20 @@
-DCB and ISA boundary
-====================
+DCB, Context, and ISA boundary
+==============================
 
-The **DCB is the control word of one domain**, created by its **parent**.
+A **domain object** in memory has two parts:
 
-NPA owns only:
+* **DCB** — the control word of **one domain** (parent-created).
+* **CONTEXT** — the execution snapshot of **that domain** (pc, status, …).
 
-* the **DCB object** (this section), and
-* one architectural register: **``current_dcb``**.
+**One pair per domain.** On a hart, NPA runs **one domain at a time**
+(``current_dcb``); peer domains never execute concurrently on the same
+hart. Multi-thread inside a domain is **software scheduling**: the
+scheduler copies CONTEXT in and out (the same way an OS saves ``epc``).
 
-Everything else — ``pc``, ``sp``, ``lr``/``ra``, GPRs, flags — is
-**ISA state**. Software saves and restores those with the ISA calling
-convention or the ISA’s own trap frames. NPA does **not** define a long
-Context record. The only “where is execution” notion NPA keeps is
-**which domain is current**: ``current_dcb``.
+NPA owns **DCB + CONTEXT + ``current_dcb``**. Compiler-visible registers
+(GPR/FP) stay ISA.
 
-Spec Field (10 words / 40 bytes)::
+DCB Spec Field (10 words / 40 bytes)::
 
    0x00 sz     parent   size in words
    0x04 id     system   domain id
@@ -29,32 +29,25 @@ Spec Field (10 words / 40 bytes)::
 
 Impdef from 0x28 (e.g. ``isa``).
 
-Hardware field (not part of the software Spec layout; width = XLEN)::
+Hardware field (XLEN, not software Spec layout)::
 
-   parent_dcb  hw   parent domain DCB address
+   parent_dcb  hw   parent DCB address (filled on enter)
 
-**``parent_dcb``**
+CONTEXT (per domain; width platform-defined)::
 
-* **Not filled at create** by software (parent or child).
-* **Written by hardware on ``descend``**:
-  ``child.parent_dcb ← current_dcb`` (the caller’s DCB).
-* **Read only by hardware on ``ascend``** (walk up one level).
-* Child cannot load/store the DCB at all (see Access), so it cannot
-  learn the parent pointer. Self-knowledge of a DCB **address as a
-  token** is fine; unrestricted DCB memory access is not.
+   pc       execution / resume / first ``entry``
+   status   privilege / mask bits (not compiler flags)
 
-**No ``entry`` field.** First ``pc`` is an ISA/ABI argument to the
-first ``descend``, not Spec memory.
+**``entry`` and CONTEXT**
 
-Access
-------
+* **create**: software writes the first ``pc`` (``entry``) into
+  **CONTEXT** (not a DCB Spec Field).
+* **fault / call**: hardware writes **resume_pc** into the **caller**
+  CONTEXT.
+* **enter**: always ``pc ← CONTEXT.pc`` of the target domain.
 
-* **Parent** creates the DCB and sets parent/system fields.
-* **Child** may change **its own** fields (``exc``, ``ptb``, …) only
-  through **dedicated DCB instructions** (``dcb.get`` / ``dcb.set`` or
-  equivalent). Ordinary loads/stores must not decode DCB field
-  ownership. **``parent_dcb`` is never readable/writable by ``dcb.*``.**
-* Parent/system fields are not writable by the child.
+**Access** — parent creates DCB; child may change its own fields only
+through dedicated DCB instructions. Ordinary loads/stores must not
+decode DCB ownership. ``parent_dcb`` is hardware-only.
 
-Return status, ``reason``/``x``, and ``entry`` live in the ISA
-calling convention (ABI), not in the DCB.
+ABI (``reason``/``x``, return status) is ISA/PCS, not DCB.
